@@ -114,10 +114,21 @@
     .row-label { font-size: 0.9rem; font-weight: 600; color: var(--ink); min-width: 72px; }
     .inline-input { width: 135px; padding: 6px 10px; font-size: 14px; }
     .inline-input.dt { width: 215px; }
+    .inline-input.date { width: 165px; }
     .inline-input.wide { width: 240px; max-width: 100%; }
     .sub-pair { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .role-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; padding-left: 4px; }
     .role-hint { font-size: 0.8rem; color: var(--muted); }
+    .weekday-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .weekday-badge.weekend { background: var(--warn-bg); color: var(--warn); }
 
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; justify-content: space-between; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -177,7 +188,7 @@
     @media (max-width: 900px) {
       .grid-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .field.span-3, .field.span-6 { grid-column: span 2; }
-      .inline-input.wide, .inline-input.dt { width: 100%; }
+      .inline-input.wide, .inline-input.dt, .inline-input.date { width: 100%; }
       .toolbar input[type="search"] { width: 100%; }
       .toolbar .left { width: 100%; }
     }
@@ -284,6 +295,7 @@
                   <span class="sub-pair">
                     <span class="role-hint">原排定治療日期/時間：</span>
                     <input type="datetime-local" class="inline-input dt" id="opdOrigDt" />
+                    <span class="weekday-badge" id="opdWeekdayBadge" style="display:none;"></span>
                   </span>
                 </div>
 
@@ -308,8 +320,8 @@
                 <div class="option-row" id="rowMsgLeave">
                   <button type="button" class="chip-btn" data-msg="請假">請假</button>
                   <span class="sub-pair">
-                    <span class="role-hint">治療日期/時間：</span>
-                    <input type="datetime-local" class="inline-input dt" id="leaveDt" />
+                    <span class="role-hint">請假日期：</span>
+                    <input type="date" class="inline-input date" id="leaveDate" />
                   </span>
                 </div>
 
@@ -421,7 +433,7 @@
     };
 
     const PORTAL_PASS = "ot420";
-    const LOCAL_LOGS_KEY = "ot_phone_logs_v9";
+    const LOCAL_LOGS_KEY = "ot_phone_logs_v10";
     const LOCAL_THERAPISTS_KEY = "ot_phone_custom_therapists_v1";
     const LOGS_COLLECTION = "phone_logs";
     const THERAPISTS_COLLECTION = "custom_therapists";
@@ -472,10 +484,11 @@
     const otherWardRoleEl = document.getElementById("otherWardRole");
     const opdNameEl = document.getElementById("opdName");
     const opdOrigDtEl = document.getElementById("opdOrigDt");
+    const opdWeekdayBadge = document.getElementById("opdWeekdayBadge");
     const otherSourceTextEl = document.getElementById("otherSourceText");
     const messageList = document.getElementById("messageList");
     const messageChoiceEl = document.getElementById("messageChoice");
-    const leaveDtEl = document.getElementById("leaveDt");
+    const leaveDateEl = document.getElementById("leaveDate");
     const rescheduleDtEl = document.getElementById("rescheduleDt");
     const otherMessageTextEl = document.getElementById("otherMessageText");
     const recorderEl = document.getElementById("recorder");
@@ -505,6 +518,30 @@
     let unsubLogs = null;
     let unsubTherapists = null;
     let unsubAuth = null;
+
+    function getWeekdayLabel(val) {
+      if (!val) return { text: "", isWeekend: false };
+      const datePart = String(val).slice(0, 10);
+      const parts = datePart.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return { text: "", isWeekend: false };
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const names = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      const day = d.getDay();
+      return { text: names[day] || "", isWeekend: day === 0 || day === 6 };
+    }
+
+    function updateOpdWeekdayBadge() {
+      const info = getWeekdayLabel(opdOrigDtEl.value);
+      if (!info.text) {
+        opdWeekdayBadge.style.display = "none";
+        opdWeekdayBadge.textContent = "";
+        opdWeekdayBadge.classList.remove("weekend");
+        return;
+      }
+      opdWeekdayBadge.style.display = "inline-block";
+      opdWeekdayBadge.textContent = info.text;
+      opdWeekdayBadge.classList.toggle("weekend", info.isWeekend);
+    }
 
     function setSyncStatus(mode, label) { syncDot.className = "dot " + mode; syncText.textContent = label; }
     function loadLocalLogs() { try { return JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || "[]"); } catch { return []; } }
@@ -629,13 +666,15 @@
     otherWardBedEl.addEventListener("focus", () => setSourceType("other_ward"));
     opdNameEl.addEventListener("focus", () => setSourceType("opd"));
     opdOrigDtEl.addEventListener("focus", () => setSourceType("opd"));
+    opdOrigDtEl.addEventListener("input", updateOpdWeekdayBadge);
+    opdOrigDtEl.addEventListener("change", updateOpdWeekdayBadge);
     otherSourceTextEl.addEventListener("focus", () => setSourceType("other"));
 
     messageList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-msg]");
       if (btn) setMessageChoice(messageChoiceEl.value === btn.dataset.msg ? "" : btn.dataset.msg);
     });
-    leaveDtEl.addEventListener("focus", () => setMessageChoice("請假"));
+    leaveDateEl.addEventListener("focus", () => setMessageChoice("請假"));
     rescheduleDtEl.addEventListener("focus", () => setMessageChoice("更改治療時間"));
     otherMessageTextEl.addEventListener("focus", () => setMessageChoice("其它"));
 
@@ -646,7 +685,11 @@
       if (type === "other_ward") return `其它病房${otherWardBedEl.value.trim() ? `（床號：${otherWardBedEl.value.trim()}）` : ""}${otherWardRoleEl.value ? `-${otherWardRoleEl.value}` : ""}`;
       if (type === "opd") {
         const namePart = opdNameEl.value.trim() ? `${opdNameEl.value.trim()}先生/小姐` : "";
-        const dtPart = opdOrigDtEl.value ? `原排定：${fmtDtLocal(opdOrigDtEl.value)}` : "";
+        let dtPart = "";
+        if (opdOrigDtEl.value) {
+          const wk = getWeekdayLabel(opdOrigDtEl.value).text;
+          dtPart = `原排定：${fmtDtLocal(opdOrigDtEl.value)}${wk ? `（${wk}）` : ""}`;
+        }
         const detail = [namePart, dtPart].filter(Boolean).join("、");
         return detail ? `門診病人（${detail}）` : "門診病人";
       }
@@ -656,7 +699,7 @@
 
     function buildMessageLabel() {
       const choice = messageChoiceEl.value;
-      if (choice === "請假") return leaveDtEl.value ? `請假（治療時間：${fmtDtLocal(leaveDtEl.value)}）` : "請假";
+      if (choice === "請假") return leaveDateEl.value ? `請假（日期：${formatDateOnly(leaveDateEl.value)}）` : "請假";
       if (choice === "更改治療時間") return rescheduleDtEl.value ? `更改治療時間（希望更改為：${fmtDtLocal(rescheduleDtEl.value)}）` : "更改治療時間";
       if (choice === "其它") return otherMessageTextEl.value.trim() ? `其它：${otherMessageTextEl.value.trim()}` : "其它";
       return choice;
@@ -816,8 +859,8 @@
 
     function resetForm() {
       editIdEl.value = ""; dtEl.value = todayDateInput(); setTherapist(""); setSourceType(""); setRehabRole(""); setOtherWardRole("");
-      bed4E1El.value = ""; bed4W1El.value = ""; otherWardBedEl.value = ""; opdNameEl.value = ""; opdOrigDtEl.value = ""; otherSourceTextEl.value = "";
-      setMessageChoice(""); leaveDtEl.value = ""; rescheduleDtEl.value = ""; otherMessageTextEl.value = "";
+      bed4E1El.value = ""; bed4W1El.value = ""; otherWardBedEl.value = ""; opdNameEl.value = ""; opdOrigDtEl.value = ""; updateOpdWeekdayBadge(); otherSourceTextEl.value = "";
+      setMessageChoice(""); leaveDateEl.value = ""; rescheduleDtEl.value = ""; otherMessageTextEl.value = "";
       recorderEl.value = ""; submitBtn.textContent = "新增留言"; cancelEditBtn.style.display = "none";
     }
 
@@ -833,11 +876,12 @@
         id,
         ownerUid: prev?.ownerUid || currentUid || "",
         dt: dtEl.value, therapist: therapistEl.value, sourceType: sourceTypeEl.value,
-        bed4E1: bed4E1El.value.trim(), bed4W1: bed4W1El.value.trim(), rehabRole: rehabRoleEl.value,
+        bed4E1: bed4E1El.value.trim(), bed4W1El.value.trim(), rehabRole: rehabRoleEl.value,
         otherWardBed: otherWardBedEl.value.trim(), otherWardRole: otherWardRoleEl.value,
-        opdName: opdNameEl.value.trim(), opdOrigDt: opdOrigDtEl.value, otherSourceText: otherSourceTextEl.value.trim(),
+        opdName: opdNameEl.value.trim(), opdOrigDt: opdOrigDtEl.value, opdWeekday: getWeekdayLabel(opdOrigDtEl.value).text,
+        otherSourceText: otherSourceTextEl.value.trim(),
         sourceLabel: buildSourceLabel(), messageChoice: messageChoiceEl.value,
-        leaveDt: leaveDtEl.value, rescheduleDt: rescheduleDtEl.value,
+        leaveDate: formatDateOnly(leaveDateEl.value), rescheduleDt: rescheduleDtEl.value,
         otherMessageText: otherMessageTextEl.value.trim(), message: buildMessageLabel(),
         recorder: recorderEl.value.trim(),
         received: prev?.received || false,
