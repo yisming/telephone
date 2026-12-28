@@ -98,6 +98,9 @@
     input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
     input:focus, textarea:focus, select:focus { outline: 2px solid rgba(79, 115, 104, 0.25); border-color: var(--accent); }
 
+    .date-row-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-row-inline input[type="date"] { width: auto; min-width: 165px; }
+
     .chip-group { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
     .chip-btn { border: 1px solid var(--line); background: #f9fbfa; color: var(--ink); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 0.88rem; cursor: pointer; transition: all 0.15s ease; }
     .chip-btn.sm { padding: 5px 10px; font-size: 0.83rem; }
@@ -113,8 +116,8 @@
     .option-row.active-row { border-color: var(--accent); background: #f2f7f5; }
     .row-label { font-size: 0.9rem; font-weight: 600; color: var(--ink); min-width: 72px; }
     .inline-input { width: 135px; padding: 6px 10px; font-size: 14px; }
-    .inline-input.dt { width: 215px; }
     .inline-input.date { width: 165px; }
+    .inline-input.time { width: 130px; }
     .inline-input.wide { width: 240px; max-width: 100%; }
     .sub-pair { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .role-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; padding-left: 4px; }
@@ -138,21 +141,14 @@
     button.danger { color: #b91c1c; border-color: #fecaca; background: #fff5f5; }
     button:hover { filter: brightness(0.97); }
 
-    .filter-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-    }
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
     .toolbar .left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .toolbar select, .toolbar input[type="search"] { width: auto; font-size: 15px; padding: 8px 10px; }
     .toolbar input[type="search"] { width: 240px; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
-    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.92rem; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 0.92rem; }
     th, td { border-bottom: 1px solid var(--line); padding: 10px 10px; text-align: left; vertical-align: top; }
     th { background: #f8faf9; font-weight: 700; color: var(--muted); position: sticky; top: 0; }
     tr.received td { background: #fafdfb; color: #4b5d57; }
@@ -169,17 +165,7 @@
     .purge-confirm { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
     .purge-confirm input { width: auto; }
 
-    .auth-gate {
-      max-width: 420px;
-      margin: 12px auto;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .auth-gate { max-width: 420px; margin: 12px auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
     .auth-gate h2 { margin: 0; font-size: 1.15rem; }
     .auth-err { color: #b91c1c; font-size: 0.86rem; min-height: 1.2em; }
 
@@ -188,7 +174,7 @@
     @media (max-width: 900px) {
       .grid-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .field.span-3, .field.span-6 { grid-column: span 2; }
-      .inline-input.wide, .inline-input.dt, .inline-input.date { width: 100%; }
+      .date-row-inline input[type="date"], .inline-input.wide, .inline-input.date, .inline-input.time { width: 100%; }
       .toolbar input[type="search"] { width: 100%; }
       .toolbar .left { width: 100%; }
     }
@@ -224,7 +210,6 @@
       <button type="button" class="tab-btn" data-tab="portal">治療師後台</button>
     </nav>
 
-    <!-- 分頁 1：前台僅呈現留言輸入畫面 -->
     <section id="viewForm">
       <section class="alert-card all-clear" id="pendingAlertCard">
         <div class="alert-title" id="pendingAlertTitle">目前沒有待確認留言</div>
@@ -237,7 +222,10 @@
           <div class="grid-form">
             <div class="field span-3">
               <label for="dt">日期 *</label>
-              <input type="date" id="dt" required />
+              <div class="date-row-inline">
+                <input type="date" id="dt" required />
+                <span class="weekday-badge" id="dtWeekdayBadge" style="display:none;"></span>
+              </div>
             </div>
             <div class="field span-3">
               <label for="recorder">留言者 *</label>
@@ -293,9 +281,13 @@
                     <span class="role-hint">先生/小姐</span>
                   </span>
                   <span class="sub-pair">
-                    <span class="role-hint">原排定治療日期/時間：</span>
-                    <input type="datetime-local" class="inline-input dt" id="opdOrigDt" />
+                    <span class="role-hint">原排定治療日期：</span>
+                    <input type="date" class="inline-input date" id="opdOrigDate" />
                     <span class="weekday-badge" id="opdWeekdayBadge" style="display:none;"></span>
+                  </span>
+                  <span class="sub-pair">
+                    <span class="role-hint">時間：</span>
+                    <select class="inline-input time" id="opdOrigTime"></select>
                   </span>
                 </div>
 
@@ -322,14 +314,20 @@
                   <span class="sub-pair">
                     <span class="role-hint">請假日期：</span>
                     <input type="date" class="inline-input date" id="leaveDate" />
+                    <span class="weekday-badge" id="leaveWeekdayBadge" style="display:none;"></span>
                   </span>
                 </div>
 
                 <div class="option-row" id="rowMsgReschedule">
                   <button type="button" class="chip-btn" data-msg="更改治療時間">更改治療時間</button>
                   <span class="sub-pair">
-                    <span class="role-hint">希望更改的治療日期/時間：</span>
-                    <input type="datetime-local" class="inline-input dt" id="rescheduleDt" />
+                    <span class="role-hint">希望更改的治療日期：</span>
+                    <input type="date" class="inline-input date" id="rescheduleDate" />
+                    <span class="weekday-badge" id="rescheduleWeekdayBadge" style="display:none;"></span>
+                  </span>
+                  <span class="sub-pair">
+                    <span class="role-hint">時間：</span>
+                    <select class="inline-input time" id="rescheduleTime"></select>
                   </span>
                 </div>
 
@@ -353,7 +351,6 @@
       </section>
     </section>
 
-    <!-- 分頁 2：治療師後台 -->
     <section id="viewPortal" style="display:none;">
       <div class="auth-gate" id="portalGate">
         <h2>治療師後台驗證</h2>
@@ -391,7 +388,7 @@
             <thead>
               <tr>
                 <th style="width:52px;" class="no-print"><input type="checkbox" id="selectAllRows" title="全選" /></th>
-                <th style="width:110px;">日期</th>
+                <th style="width:185px;">日期</th>
                 <th style="width:105px;">治療師</th>
                 <th style="width:240px;">致電者來源</th>
                 <th>留言</th>
@@ -432,8 +429,9 @@
       measurementId: "G-Y6G593DC3N"
     };
 
+    const APP_VERSION = "20261229-v12";
     const PORTAL_PASS = "ot420";
-    const LOCAL_LOGS_KEY = "ot_phone_logs_v10";
+    const LOCAL_LOGS_KEY = "ot_phone_logs_v12";
     const LOCAL_THERAPISTS_KEY = "ot_phone_custom_therapists_v1";
     const LOGS_COLLECTION = "phone_logs";
     const THERAPISTS_COLLECTION = "custom_therapists";
@@ -444,12 +442,18 @@
       "林庭安", "王妍心", "許又云", "陳文心"
     ];
 
+    const TIME_SLOTS = [
+      "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00",
+      "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00"
+    ];
+
     (function setupPWA() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="38" fill="#4f7368"/><path d="M56 54h80a10 10 0 0 1 10 10v60a10 10 0 0 1-10 10H84l-26 20v-20h-2a10 10 0 0 1-10-10V64a10 10 0 0 1 10-10z" fill="#ffffff"/><rect x="68" y="76" width="56" height="10" rx="5" fill="#4f7368"/><rect x="68" y="98" width="40" height="10" rx="5" fill="#82a398"/></svg>`.trim();
       const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
       document.getElementById("appleTouchIcon").setAttribute("href", iconUrl);
       const manifest = {
-        name: "電話留言面板", short_name: "電話留言", start_url: location.href,
+        name: "電話留言面板", short_name: "電話留言",
+        start_url: `${location.pathname || "./"}?v=${APP_VERSION}`,
         display: "standalone", background_color: "#f4f6f5", theme_color: "#4f7368",
         icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }, { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
       };
@@ -471,6 +475,7 @@
     const form = document.getElementById("logForm");
     const editIdEl = document.getElementById("editId");
     const dtEl = document.getElementById("dt");
+    const dtWeekdayBadge = document.getElementById("dtWeekdayBadge");
     const therapistEl = document.getElementById("therapist");
     const therapistGroup = document.getElementById("therapistGroup");
     const newTherapistInput = document.getElementById("newTherapistInput");
@@ -483,13 +488,17 @@
     const otherWardBedEl = document.getElementById("otherWardBed");
     const otherWardRoleEl = document.getElementById("otherWardRole");
     const opdNameEl = document.getElementById("opdName");
-    const opdOrigDtEl = document.getElementById("opdOrigDt");
+    const opdOrigDateEl = document.getElementById("opdOrigDate");
+    const opdOrigTimeEl = document.getElementById("opdOrigTime");
     const opdWeekdayBadge = document.getElementById("opdWeekdayBadge");
     const otherSourceTextEl = document.getElementById("otherSourceText");
     const messageList = document.getElementById("messageList");
     const messageChoiceEl = document.getElementById("messageChoice");
     const leaveDateEl = document.getElementById("leaveDate");
-    const rescheduleDtEl = document.getElementById("rescheduleDt");
+    const leaveWeekdayBadge = document.getElementById("leaveWeekdayBadge");
+    const rescheduleDateEl = document.getElementById("rescheduleDate");
+    const rescheduleTimeEl = document.getElementById("rescheduleTime");
+    const rescheduleWeekdayBadge = document.getElementById("rescheduleWeekdayBadge");
     const otherMessageTextEl = document.getElementById("otherMessageText");
     const recorderEl = document.getElementById("recorder");
     const submitBtn = document.getElementById("submitBtn");
@@ -519,10 +528,15 @@
     let unsubTherapists = null;
     let unsubAuth = null;
 
-    function getWeekdayLabel(val) {
-      if (!val) return { text: "", isWeekend: false };
-      const datePart = String(val).slice(0, 10);
-      const parts = datePart.split("-").map(Number);
+    function initTimeSelects() {
+      const opts = `<option value="">請選時間</option>` + TIME_SLOTS.map(t => `<option value="${t}">${t}</option>`).join("");
+      opdOrigTimeEl.innerHTML = opts;
+      rescheduleTimeEl.innerHTML = opts;
+    }
+
+    function getWeekdayInfo(dateVal) {
+      if (!dateVal) return { text: "", isWeekend: false };
+      const parts = String(dateVal).slice(0, 10).split("-").map(Number);
       if (parts.length !== 3 || parts.some(isNaN)) return { text: "", isWeekend: false };
       const d = new Date(parts[0], parts[1] - 1, parts[2]);
       const names = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
@@ -530,17 +544,25 @@
       return { text: names[day] || "", isWeekend: day === 0 || day === 6 };
     }
 
-    function updateOpdWeekdayBadge() {
-      const info = getWeekdayLabel(opdOrigDtEl.value);
+    function formatDateWithWeekday(dateVal) {
+      const dateStr = formatDateOnly(dateVal);
+      if (!dateStr) return "";
+      const info = getWeekdayInfo(dateStr);
+      if (!info.text) return dateStr;
+      return info.isWeekend ? `${dateStr}（${info.text}・非週一至週五）` : `${dateStr}（${info.text}）`;
+    }
+
+    function syncWeekdayBadge(inputEl, badgeEl) {
+      const info = getWeekdayInfo(inputEl.value);
       if (!info.text) {
-        opdWeekdayBadge.style.display = "none";
-        opdWeekdayBadge.textContent = "";
-        opdWeekdayBadge.classList.remove("weekend");
+        badgeEl.style.display = "none";
+        badgeEl.textContent = "";
+        badgeEl.classList.remove("weekend");
         return;
       }
-      opdWeekdayBadge.style.display = "inline-block";
-      opdWeekdayBadge.textContent = info.text;
-      opdWeekdayBadge.classList.toggle("weekend", info.isWeekend);
+      badgeEl.style.display = "inline-block";
+      badgeEl.textContent = info.isWeekend ? `${info.text}・非週一至週五` : info.text;
+      badgeEl.classList.toggle("weekend", info.isWeekend);
     }
 
     function setSyncStatus(mode, label) { syncDot.className = "dot " + mode; syncText.textContent = label; }
@@ -554,7 +576,6 @@
       return String(str ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
     }
     function formatDateOnly(val) { return val ? String(val).slice(0, 10) : ""; }
-    function fmtDtLocal(val) { return val ? String(val).replace("T", " ") : ""; }
     function todayDateInput() {
       const d = new Date();
       d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -652,6 +673,8 @@
     addTherapistBtn.addEventListener("click", addNewTherapist);
     newTherapistInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addNewTherapist(); } });
 
+    dtEl.addEventListener("change", () => syncWeekdayBadge(dtEl, dtWeekdayBadge));
+
     sourceList.addEventListener("click", (e) => {
       const rr = e.target.closest("[data-rehab-role]");
       if (rr) { if (!sourceTypeEl.value.startsWith("rehab_")) setSourceType("rehab_4e1"); setRehabRole(rehabRoleEl.value === rr.dataset.rehabRole ? "" : rr.dataset.rehabRole); return; }
@@ -665,9 +688,9 @@
     bed4W1El.addEventListener("focus", () => setSourceType("rehab_4w1"));
     otherWardBedEl.addEventListener("focus", () => setSourceType("other_ward"));
     opdNameEl.addEventListener("focus", () => setSourceType("opd"));
-    opdOrigDtEl.addEventListener("focus", () => setSourceType("opd"));
-    opdOrigDtEl.addEventListener("input", updateOpdWeekdayBadge);
-    opdOrigDtEl.addEventListener("change", updateOpdWeekdayBadge);
+    opdOrigDateEl.addEventListener("focus", () => setSourceType("opd"));
+    opdOrigDateEl.addEventListener("change", () => syncWeekdayBadge(opdOrigDateEl, opdWeekdayBadge));
+    opdOrigTimeEl.addEventListener("focus", () => setSourceType("opd"));
     otherSourceTextEl.addEventListener("focus", () => setSourceType("other"));
 
     messageList.addEventListener("click", (e) => {
@@ -675,7 +698,10 @@
       if (btn) setMessageChoice(messageChoiceEl.value === btn.dataset.msg ? "" : btn.dataset.msg);
     });
     leaveDateEl.addEventListener("focus", () => setMessageChoice("請假"));
-    rescheduleDtEl.addEventListener("focus", () => setMessageChoice("更改治療時間"));
+    leaveDateEl.addEventListener("change", () => syncWeekdayBadge(leaveDateEl, leaveWeekdayBadge));
+    rescheduleDateEl.addEventListener("focus", () => setMessageChoice("更改治療時間"));
+    rescheduleDateEl.addEventListener("change", () => syncWeekdayBadge(rescheduleDateEl, rescheduleWeekdayBadge));
+    rescheduleTimeEl.addEventListener("focus", () => setMessageChoice("更改治療時間"));
     otherMessageTextEl.addEventListener("focus", () => setMessageChoice("其它"));
 
     function buildSourceLabel() {
@@ -685,12 +711,10 @@
       if (type === "other_ward") return `其它病房${otherWardBedEl.value.trim() ? `（床號：${otherWardBedEl.value.trim()}）` : ""}${otherWardRoleEl.value ? `-${otherWardRoleEl.value}` : ""}`;
       if (type === "opd") {
         const namePart = opdNameEl.value.trim() ? `${opdNameEl.value.trim()}先生/小姐` : "";
-        let dtPart = "";
-        if (opdOrigDtEl.value) {
-          const wk = getWeekdayLabel(opdOrigDtEl.value).text;
-          dtPart = `原排定：${fmtDtLocal(opdOrigDtEl.value)}${wk ? `（${wk}）` : ""}`;
-        }
-        const detail = [namePart, dtPart].filter(Boolean).join("、");
+        const dateFormatted = formatDateWithWeekday(opdOrigDateEl.value);
+        const timeStr = opdOrigTimeEl.value;
+        const sched = dateFormatted ? `${dateFormatted}${timeStr ? ` ${timeStr}` : ""}` : (timeStr || "");
+        const detail = [namePart, sched ? `原排定：${sched}` : ""].filter(Boolean).join("、");
         return detail ? `門診病人（${detail}）` : "門診病人";
       }
       if (type === "other") return otherSourceTextEl.value.trim() ? `其它：${otherSourceTextEl.value.trim()}` : "其它";
@@ -699,8 +723,16 @@
 
     function buildMessageLabel() {
       const choice = messageChoiceEl.value;
-      if (choice === "請假") return leaveDateEl.value ? `請假（日期：${formatDateOnly(leaveDateEl.value)}）` : "請假";
-      if (choice === "更改治療時間") return rescheduleDtEl.value ? `更改治療時間（希望更改為：${fmtDtLocal(rescheduleDtEl.value)}）` : "更改治療時間";
+      if (choice === "請假") {
+        const dateFormatted = formatDateWithWeekday(leaveDateEl.value);
+        return dateFormatted ? `請假（日期：${dateFormatted}）` : "請假";
+      }
+      if (choice === "更改治療時間") {
+        const dateFormatted = formatDateWithWeekday(rescheduleDateEl.value);
+        const timeStr = rescheduleTimeEl.value;
+        const sched = dateFormatted ? `${dateFormatted}${timeStr ? ` ${timeStr}` : ""}` : (timeStr || "");
+        return sched ? `更改治療時間（希望更改為：${sched}）` : "更改治療時間";
+      }
       if (choice === "其它") return otherMessageTextEl.value.trim() ? `其它：${otherMessageTextEl.value.trim()}` : "其它";
       return choice;
     }
@@ -799,7 +831,7 @@
       logBody.innerHTML = filtered.map(item => `
         <tr class="${item.received ? "received" : ""}">
           <td class="no-print"><input type="checkbox" ${selectedRowIds.has(item.id) ? "checked" : ""} data-select-id="${escapeHtml(item.id)}" /></td>
-          <td>${escapeHtml(formatDateOnly(item.dt))}</td>
+          <td>${escapeHtml(formatDateWithWeekday(item.dt))}</td>
           <td>${escapeHtml(item.therapist)}</td>
           <td>${escapeHtml(item.sourceLabel || "")}</td>
           <td style="white-space:pre-wrap;">${escapeHtml(item.message || "")}</td>
@@ -858,10 +890,31 @@
     });
 
     function resetForm() {
-      editIdEl.value = ""; dtEl.value = todayDateInput(); setTherapist(""); setSourceType(""); setRehabRole(""); setOtherWardRole("");
-      bed4E1El.value = ""; bed4W1El.value = ""; otherWardBedEl.value = ""; opdNameEl.value = ""; opdOrigDtEl.value = ""; updateOpdWeekdayBadge(); otherSourceTextEl.value = "";
-      setMessageChoice(""); leaveDateEl.value = ""; rescheduleDtEl.value = ""; otherMessageTextEl.value = "";
-      recorderEl.value = ""; submitBtn.textContent = "新增留言"; cancelEditBtn.style.display = "none";
+      editIdEl.value = "";
+      dtEl.value = todayDateInput();
+      syncWeekdayBadge(dtEl, dtWeekdayBadge);
+      setTherapist("");
+      setSourceType("");
+      setRehabRole("");
+      setOtherWardRole("");
+      bed4E1El.value = "";
+      bed4W1El.value = "";
+      otherWardBedEl.value = "";
+      opdNameEl.value = "";
+      opdOrigDateEl.value = "";
+      opdOrigTimeEl.value = "";
+      syncWeekdayBadge(opdOrigDateEl, opdWeekdayBadge);
+      otherSourceTextEl.value = "";
+      setMessageChoice("");
+      leaveDateEl.value = "";
+      syncWeekdayBadge(leaveDateEl, leaveWeekdayBadge);
+      rescheduleDateEl.value = "";
+      rescheduleTimeEl.value = "";
+      syncWeekdayBadge(rescheduleDateEl, rescheduleWeekdayBadge);
+      otherMessageTextEl.value = "";
+      recorderEl.value = "";
+      submitBtn.textContent = "新增留言";
+      cancelEditBtn.style.display = "none";
     }
 
     form.addEventListener("submit", async (e) => {
@@ -872,17 +925,32 @@
       const editingId = editIdEl.value;
       const id = editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
       const prev = editingId ? currentLogs.find(x => x.id === editingId) : null;
+      const opdDateVal = formatDateOnly(opdOrigDateEl.value);
+      const resDateVal = formatDateOnly(rescheduleDateEl.value);
       const record = {
         id,
         ownerUid: prev?.ownerUid || currentUid || "",
-        dt: dtEl.value, therapist: therapistEl.value, sourceType: sourceTypeEl.value,
-        bed4E1: bed4E1El.value.trim(), bed4W1El.value.trim(), rehabRole: rehabRoleEl.value,
-        otherWardBed: otherWardBedEl.value.trim(), otherWardRole: otherWardRoleEl.value,
-        opdName: opdNameEl.value.trim(), opdOrigDt: opdOrigDtEl.value, opdWeekday: getWeekdayLabel(opdOrigDtEl.value).text,
+        dt: formatDateOnly(dtEl.value),
+        therapist: therapistEl.value,
+        sourceType: sourceTypeEl.value,
+        bed4E1: bed4E1El.value.trim(),
+        bed4W1: bed4W1El.value.trim(),
+        rehabRole: rehabRoleEl.value,
+        otherWardBed: otherWardBedEl.value.trim(),
+        otherWardRole: otherWardRoleEl.value,
+        opdName: opdNameEl.value.trim(),
+        opdOrigDate: opdDateVal,
+        opdWeekday: getWeekdayInfo(opdDateVal).text,
+        opdOrigTime: opdOrigTimeEl.value,
         otherSourceText: otherSourceTextEl.value.trim(),
-        sourceLabel: buildSourceLabel(), messageChoice: messageChoiceEl.value,
-        leaveDate: formatDateOnly(leaveDateEl.value), rescheduleDt: rescheduleDtEl.value,
-        otherMessageText: otherMessageTextEl.value.trim(), message: buildMessageLabel(),
+        sourceLabel: buildSourceLabel(),
+        messageChoice: messageChoiceEl.value,
+        leaveDate: formatDateOnly(leaveDateEl.value),
+        rescheduleDate: resDateVal,
+        rescheduleWeekday: getWeekdayInfo(resDateVal).text,
+        rescheduleTime: rescheduleTimeEl.value,
+        otherMessageText: otherMessageTextEl.value.trim(),
+        message: buildMessageLabel(),
         recorder: recorderEl.value.trim(),
         received: prev?.received || false,
         receivedAt: prev?.receivedAt || "",
@@ -901,7 +969,7 @@
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const headers = ["日期", "治療師", "致電者來源", "留言", "留言者", "確認狀態", "確認時間"];
-      const rows = currentLogs.map(x => [formatDateOnly(x.dt), x.therapist, x.sourceLabel || "", x.message || "", x.recorder || "", x.received ? "已確認" : "待確認", x.receivedAt || ""]);
+      const rows = currentLogs.map(x => [formatDateWithWeekday(x.dt), x.therapist, x.sourceLabel || "", x.message || "", x.recorder || "", x.received ? "已確認" : "待確認", x.receivedAt || ""]);
       const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
@@ -941,42 +1009,73 @@
 
     async function connectFirestore(cfg) {
       cleanupListeners();
+      currentLogs = loadLocalLogs();
+      customTherapists = loadLocalTherapists();
+      renderTherapistControls();
+      render();
+
       if (!cfg || !cfg.apiKey || !cfg.projectId) {
-        currentLogs = loadLocalLogs(); customTherapists = loadLocalTherapists();
-        setSyncStatus("local", "本機模式"); renderTherapistControls(); render(); return;
+        setSyncStatus("local", "本機模式");
+        return;
       }
+
+      if (location.protocol === "file:") {
+        setSyncStatus("local", "本機檔案模式（建議改用 HTTPS／GitHub Pages 以啟用 Firestore 同步）");
+      } else {
+        setSyncStatus("local", "連線中...");
+      }
+
+      const timeoutId = setTimeout(() => {
+        if (!db) setSyncStatus("local", "連線逾時（請檢查網路或 Auth 匿名登入）");
+      }, 8000);
+
       try {
         const app = getApps().length ? getApps()[0] : initializeApp(cfg);
         const auth = getAuth(app);
         const firestore = getFirestore(app);
-        setSyncStatus("local", "連線中...");
-        await setPersistence(auth, browserLocalPersistence);
+
+        try {
+          await setPersistence(auth, browserLocalPersistence);
+        } catch {}
 
         unsubAuth = onAuthStateChanged(auth, (user) => {
           if (!user) return;
+          clearTimeout(timeoutId);
           currentUid = user.uid;
           db = firestore;
           setSyncStatus("live", "即時同步中");
+
           if (unsubLogs) unsubLogs();
           if (unsubTherapists) unsubTherapists();
+
           unsubLogs = onSnapshot(
             query(collection(db, LOGS_COLLECTION), orderBy("dt", "desc")),
-            (snap) => { currentLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
-            () => setSyncStatus("local", "Firestore 讀取受限，請檢查 Rules")
+            (snap) => {
+              currentLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              render();
+            },
+            (err) => setSyncStatus("local", `Firestore 讀取受限（${err?.code || "Rules"}）`)
           );
+
           unsubTherapists = onSnapshot(
             collection(db, THERAPISTS_COLLECTION),
-            (snap) => { customTherapists = snap.docs.map(d => d.data()?.name || d.id).filter(Boolean); renderTherapistControls(); }
+            (snap) => {
+              customTherapists = snap.docs.map(d => d.data()?.name || d.id).filter(Boolean);
+              renderTherapistControls();
+            },
+            () => {}
           );
         });
+
         await signInAnonymously(auth);
-      } catch {
-        setSyncStatus("local", "連線失敗，已改用本機模式");
-        currentLogs = loadLocalLogs(); customTherapists = loadLocalTherapists();
-        renderTherapistControls(); render();
+      } catch (err) {
+        clearTimeout(timeoutId);
+        const code = err?.code ? `（${err.code}）` : "";
+        setSyncStatus("local", `連線失敗${code}，已改用本機模式`);
       }
     }
 
+    initTimeSelects();
     resetForm();
     connectFirestore(FIREBASE_CONFIG);
   </script>
