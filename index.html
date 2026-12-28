@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="theme-color" content="#4f7368" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="電話留言" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>電話留言面板</title>
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="appManifest" rel="manifest" href="" />
+  <style>
+    :root {
+      --bg: #f4f6f5;
+      --surface: #ffffff;
+      --ink: #1f2a27;
+      --muted: #5c6b66;
+      --line: #d6dfdb;
+      --accent: #4f7368;
+      --accent-soft: #e7efec;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --ok: #1f6f54;
+      --ok-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+    .wrap { max-width: 1260px; margin: 18px auto; padding: 0 14px 48px; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.02em; }
+    .sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: #9ca3af; display: inline-block; }
+    .dot.live { background: #16a34a; }
+    .dot.local { background: #d97706; }
+    .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+    .pill.pending { background: var(--warn-bg); color: var(--warn); }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .alert-card {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 5px solid var(--warn-border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .alert-card.all-clear { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #22c55e; }
+    .alert-title { font-size: 0.95rem; font-weight: 700; color: var(--warn); margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .alert-card.all-clear .alert-title { color: var(--ok); margin-bottom: 0; }
+    .alert-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .alert-chip { border: 1px solid #f59e0b; background: #ffffff; color: #92400e; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .alert-chip:hover { background: #fef3c7; }
+    .alert-count { background: #d97706; color: #fff; font-size: 0.78rem; padding: 1px 7px; border-radius: 999px; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .grid-form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.span-3 { grid-column: span 3; }
+    .field.span-6 { grid-column: span 6; }
+    label { font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+    input, textarea, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
+    input:focus, textarea:focus, select:focus { outline: 2px solid rgba(79, 115, 104, 0.25); border-color: var(--accent); }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .chip-btn { border: 1px solid var(--line); background: #f9fbfa; color: var(--ink); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 0.88rem; cursor: pointer; transition: all 0.15s ease; }
+    .chip-btn.sm { padding: 5px 10px; font-size: 0.83rem; }
+    .chip-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .chip-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+    .add-therapist-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+    .add-therapist-row input { width: 190px; padding: 7px 10px; font-size: 15px; }
+    .add-therapist-row button { padding: 7px 12px; font-size: 0.88rem; }
+
+    .option-stack { display: flex; flex-direction: column; gap: 10px; }
+    .option-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafcfb; }
+    .option-row.active-row { border-color: var(--accent); background: #f2f7f5; }
+    .row-label { font-size: 0.9rem; font-weight: 600; color: var(--ink); min-width: 72px; }
+    .inline-input { width: 135px; padding: 6px 10px; font-size: 14px; }
+    .inline-input.dt { width: 215px; }
+    .inline-input.wide { width: 240px; max-width: 100%; }
+    .sub-pair { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .role-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; padding-left: 4px; }
+    .role-hint { font-size: 0.8rem; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; justify-content: space-between; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn-link { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 14px; border-radius: 9px; font: inherit; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.install-btn { background: #eef5f2; border-color: #9cb8ae; color: #2f5449; font-weight: 600; }
+    button.danger { color: #b91c1c; border-color: #fecaca; background: #fff5f5; }
+    button:hover { filter: brightness(0.97); }
+
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+    .toolbar .left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar select, .toolbar input[type="search"] { width: auto; font-size: 15px; padding: 8px 10px; }
+    .toolbar input[type="search"] { width: 240px; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.92rem; }
+    th, td { border-bottom: 1px solid var(--line); padding: 10px 10px; text-align: left; vertical-align: top; }
+    th { background: #f8faf9; font-weight: 700; color: var(--muted); position: sticky; top: 0; }
+    tr.received td { background: #fafdfb; color: #4b5d57; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge.pending { background: var(--warn-bg); color: var(--warn); }
+    .badge.done { background: var(--ok-bg); color: var(--ok); }
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+
+    .purge-box { margin-top: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid #d6dfdb; background: #f8faf9; }
+    .purge-title { font-size: 0.92rem; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+    .purge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .purge-item { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .purge-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
+    .purge-confirm { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+    .purge-confirm input { width: auto; }
+
+    .auth-gate {
+      max-width: 420px;
+      margin: 12px auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .auth-gate h2 { margin: 0; font-size: 1.15rem; }
+    .auth-err { color: #b91c1c; font-size: 0.86rem; min-height: 1.2em; }
+
+    footer.panel-footer { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 18px 8px 6px; letter-spacing: 0.03em; }
+
+    @media (max-width: 900px) {
+      .grid-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field.span-3, .field.span-6 { grid-column: span 2; }
+      .inline-input.wide, .inline-input.dt { width: 100%; }
+      .toolbar input[type="search"] { width: 100%; }
+      .toolbar .left { width: 100%; }
+    }
+    @media print {
+      body { background: #fff; }
+      .card.form-card, .filter-bar, .no-print, .alert-card, .purge-box, .nav-tabs { display: none !important; }
+      .card { border: none; padding: 0; }
+      table { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>電話留言面板</h1>
+        <div class="sync-status">
+          <span class="dot local" id="syncDot"></span>
+          <span id="syncText">正在初始化連線...</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="stats">
+          <span class="pill" id="statTotal">總筆數：0</span>
+          <span class="pill pending" id="statPending">待確認：0</span>
+        </div>
+        <button type="button" class="install-btn no-print" id="installAppBtn">📲 安裝成 App</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs no-print" aria-label="面板分頁">
+      <button type="button" class="tab-btn active" data-tab="form">留言填寫</button>
+      <button type="button" class="tab-btn" data-tab="portal">治療師後台</button>
+    </nav>
+
+    <!-- 分頁 1：前台僅呈現留言輸入畫面 -->
+    <section id="viewForm">
+      <section class="alert-card all-clear" id="pendingAlertCard">
+        <div class="alert-title" id="pendingAlertTitle">目前沒有待確認留言</div>
+        <div class="alert-list" id="pendingAlertList"></div>
+      </section>
+
+      <section class="card form-card">
+        <form id="logForm">
+          <input type="hidden" id="editId" />
+          <div class="grid-form">
+            <div class="field span-3">
+              <label for="dt">日期 *</label>
+              <input type="date" id="dt" required />
+            </div>
+            <div class="field span-3">
+              <label for="recorder">留言者 *</label>
+              <input type="text" id="recorder" placeholder="例：林小華" required />
+            </div>
+
+            <div class="field span-6">
+              <label>治療師（點選，可自行新增） *</label>
+              <div class="chip-group" id="therapistGroup"></div>
+              <div class="add-therapist-row">
+                <input type="text" id="newTherapistInput" placeholder="輸入新治療師姓名" />
+                <button type="button" id="addTherapistBtn">＋新增治療師</button>
+              </div>
+              <input type="hidden" id="therapist" required />
+            </div>
+
+            <div class="field span-6">
+              <label>致電者來源（點選） *</label>
+              <div class="option-stack" id="sourceList">
+                <div class="option-row" id="rowRehab">
+                  <span class="row-label">復健病房</span>
+                  <span class="sub-pair">
+                    <button type="button" class="chip-btn" data-source="rehab_4e1">4E1</button>
+                    <input type="text" class="inline-input" id="bed4E1" placeholder="4E1 床號" />
+                  </span>
+                  <span class="sub-pair">
+                    <button type="button" class="chip-btn" data-source="rehab_4w1">4W1</button>
+                    <input type="text" class="inline-input" id="bed4W1" placeholder="4W1 床號" />
+                  </span>
+                  <span class="role-group" id="rehabRoleGroup">
+                    <span class="role-hint">對象：</span>
+                    <button type="button" class="chip-btn sm" data-rehab-role="主護">主護</button>
+                    <button type="button" class="chip-btn sm" data-rehab-role="住院醫師">住院醫師</button>
+                    <button type="button" class="chip-btn sm" data-rehab-role="書記">書記</button>
+                  </span>
+                </div>
+
+                <div class="option-row" id="rowOtherWard">
+                  <button type="button" class="chip-btn" data-source="other_ward">其它病房</button>
+                  <input type="text" class="inline-input" id="otherWardBed" placeholder="床號" />
+                  <span class="role-group" id="otherWardRoleGroup">
+                    <span class="role-hint">對象：</span>
+                    <button type="button" class="chip-btn sm" data-ward-role="主護">主護</button>
+                    <button type="button" class="chip-btn sm" data-ward-role="NP">NP</button>
+                    <button type="button" class="chip-btn sm" data-ward-role="住院醫師">住院醫師</button>
+                  </span>
+                </div>
+
+                <div class="option-row" id="rowOpd">
+                  <button type="button" class="chip-btn" data-source="opd">門診病人</button>
+                  <span class="sub-pair">
+                    <input type="text" class="inline-input" id="opdName" placeholder="姓氏或姓名" />
+                    <span class="role-hint">先生/小姐</span>
+                  </span>
+                  <span class="sub-pair">
+                    <span class="role-hint">原排定治療日期/時間：</span>
+                    <input type="datetime-local" class="inline-input dt" id="opdOrigDt" />
+                  </span>
+                </div>
+
+                <div class="option-row" id="rowOther">
+                  <button type="button" class="chip-btn" data-source="other">其它</button>
+                  <input type="text" class="inline-input wide" id="otherSourceText" placeholder="請填寫來源" />
+                </div>
+              </div>
+              <input type="hidden" id="sourceType" required />
+              <input type="hidden" id="rehabRole" />
+              <input type="hidden" id="otherWardRole" />
+            </div>
+
+            <div class="field span-6">
+              <label>留言內容（點選） *</label>
+              <div class="option-stack" id="messageList">
+                <div class="option-row" id="rowMsgIso">
+                  <button type="button" class="chip-btn" data-msg="隔離">隔離</button>
+                  <button type="button" class="chip-btn" data-msg="解隔">解隔</button>
+                </div>
+
+                <div class="option-row" id="rowMsgLeave">
+                  <button type="button" class="chip-btn" data-msg="請假">請假</button>
+                  <span class="sub-pair">
+                    <span class="role-hint">治療日期/時間：</span>
+                    <input type="datetime-local" class="inline-input dt" id="leaveDt" />
+                  </span>
+                </div>
+
+                <div class="option-row" id="rowMsgReschedule">
+                  <button type="button" class="chip-btn" data-msg="更改治療時間">更改治療時間</button>
+                  <span class="sub-pair">
+                    <span class="role-hint">希望更改的治療日期/時間：</span>
+                    <input type="datetime-local" class="inline-input dt" id="rescheduleDt" />
+                  </span>
+                </div>
+
+                <div class="option-row" id="rowMsgOther">
+                  <button type="button" class="chip-btn" data-msg="其它">其它</button>
+                  <input type="text" class="inline-input wide" id="otherMessageText" placeholder="請填寫留言內容" />
+                </div>
+              </div>
+              <input type="hidden" id="messageChoice" required />
+            </div>
+          </div>
+
+          <div class="actions">
+            <div class="btn-group">
+              <button type="submit" class="primary" id="submitBtn">新增留言</button>
+              <button type="button" id="cancelEditBtn" style="display:none;">取消編輯</button>
+              <button type="button" id="clearFormBtn">清空欄位</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <!-- 分頁 2：治療師後台 -->
+    <section id="viewPortal" style="display:none;">
+      <div class="auth-gate" id="portalGate">
+        <h2>治療師後台驗證</h2>
+        <div style="font-size:0.86rem;color:var(--muted);">請輸入後台密碼以查看留言本、匯出備份與清除已確認紀錄。</div>
+        <input type="password" id="portalPassInput" placeholder="請輸入密碼" />
+        <div class="auth-err" id="portalPassErr"></div>
+        <button type="button" class="primary" id="portalLoginBtn">進入治療師後台</button>
+      </div>
+
+      <section class="card" id="portalPanel" style="display:none;">
+        <div class="filter-bar">
+          <div class="chip-group" id="portalTherapistChips"></div>
+          <div class="toolbar">
+            <div class="left">
+              <select id="filterStatus">
+                <option value="all">全部狀態</option>
+                <option value="pending">僅顯示待確認</option>
+                <option value="done">僅顯示已確認</option>
+              </select>
+              <input type="search" id="searchInput" placeholder="搜尋來源、床號、留言、留言者..." />
+              <button type="button" class="danger no-print" id="deleteSelectedBtn">刪除選取留言（0）</button>
+            </div>
+            <div class="btn-group no-print">
+              <button type="button" id="exportCsvBtn">匯出 CSV</button>
+              <button type="button" id="exportJsonBtn">備份 JSON</button>
+              <label class="btn-link" for="importJsonInput">還原 JSON</label>
+              <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+              <button type="button" onclick="window.print()">列印／存 PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:52px;" class="no-print"><input type="checkbox" id="selectAllRows" title="全選" /></th>
+                <th style="width:110px;">日期</th>
+                <th style="width:105px;">治療師</th>
+                <th style="width:240px;">致電者來源</th>
+                <th>留言</th>
+                <th style="width:90px;">留言者</th>
+                <th style="width:135px;">確認</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+
+        <div class="purge-box no-print">
+          <div class="purge-title">清除已確認紀錄（由各治療師本人勾選確認後清除，避免他人誤刪）</div>
+          <div class="purge-grid" id="purgeGrid"></div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="panel-footer">江熠嫻 職能治療師 2026/12 製作</footer>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth, setPersistence, browserLocalPersistence, signInAnonymously, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, writeBatch, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAff_LCHPr2bkXzOBAmA8cfmAQRS4bb4SY",
+      authDomain: "telephone-1cdb1.firebaseapp.com",
+      projectId: "telephone-1cdb1",
+      storageBucket: "telephone-1cdb1.firebasestorage.app",
+      messagingSenderId: "570908208561",
+      appId: "1:570908208561:web:a976068dbbfdf0ebe3e190",
+      measurementId: "G-Y6G593DC3N"
+    };
+
+    const PORTAL_PASS = "ot420";
+    const LOCAL_LOGS_KEY = "ot_phone_logs_v9";
+    const LOCAL_THERAPISTS_KEY = "ot_phone_custom_therapists_v1";
+    const LOGS_COLLECTION = "phone_logs";
+    const THERAPISTS_COLLECTION = "custom_therapists";
+
+    const DEFAULT_THERAPISTS = [
+      "楊怡君", "陳怡妙", "巫怡萱", "曾筱琦",
+      "侯孟真", "曾資翔", "江熠嫻", "李岳樺",
+      "林庭安", "王妍心", "許又云", "陳文心"
+    ];
+
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="38" fill="#4f7368"/><path d="M56 54h80a10 10 0 0 1 10 10v60a10 10 0 0 1-10 10H84l-26 20v-20h-2a10 10 0 0 1-10-10V64a10 10 0 0 1 10-10z" fill="#ffffff"/><rect x="68" y="76" width="56" height="10" rx="5" fill="#4f7368"/><rect x="68" y="98" width="40" height="10" rx="5" fill="#82a398"/></svg>`.trim();
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+      document.getElementById("appleTouchIcon").setAttribute("href", iconUrl);
+      const manifest = {
+        name: "電話留言面板", short_name: "電話留言", start_url: location.href,
+        display: "standalone", background_color: "#f4f6f5", theme_color: "#4f7368",
+        icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }, { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("appManifest").setAttribute("href", URL.createObjectURL(manifestBlob));
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById("installAppBtn");
+      window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; });
+      installBtn.addEventListener("click", async () => {
+        if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; return; }
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        alert(isIOS
+          ? "iPhone / iPad 安裝方式：\n1. 使用 Safari 開啟本頁面\n2. 點擊下方「分享」按鈕\n3. 選擇「加入主畫面」"
+          : "安裝方式：\n• Android Chrome：點擊右上角「⋮」→「安裝應用程式」\n• 電腦 Chrome / Edge：點擊網址列右側「安裝」圖示");
+      });
+    })();
+
+    const form = document.getElementById("logForm");
+    const editIdEl = document.getElementById("editId");
+    const dtEl = document.getElementById("dt");
+    const therapistEl = document.getElementById("therapist");
+    const therapistGroup = document.getElementById("therapistGroup");
+    const newTherapistInput = document.getElementById("newTherapistInput");
+    const addTherapistBtn = document.getElementById("addTherapistBtn");
+    const sourceTypeEl = document.getElementById("sourceType");
+    const sourceList = document.getElementById("sourceList");
+    const bed4E1El = document.getElementById("bed4E1");
+    const bed4W1El = document.getElementById("bed4W1");
+    const rehabRoleEl = document.getElementById("rehabRole");
+    const otherWardBedEl = document.getElementById("otherWardBed");
+    const otherWardRoleEl = document.getElementById("otherWardRole");
+    const opdNameEl = document.getElementById("opdName");
+    const opdOrigDtEl = document.getElementById("opdOrigDt");
+    const otherSourceTextEl = document.getElementById("otherSourceText");
+    const messageList = document.getElementById("messageList");
+    const messageChoiceEl = document.getElementById("messageChoice");
+    const leaveDtEl = document.getElementById("leaveDt");
+    const rescheduleDtEl = document.getElementById("rescheduleDt");
+    const otherMessageTextEl = document.getElementById("otherMessageText");
+    const recorderEl = document.getElementById("recorder");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const clearFormBtn = document.getElementById("clearFormBtn");
+    const logBody = document.getElementById("logBody");
+    const selectAllRowsEl = document.getElementById("selectAllRows");
+    const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
+    const portalTherapistChips = document.getElementById("portalTherapistChips");
+    const filterStatusEl = document.getElementById("filterStatus");
+    const searchInputEl = document.getElementById("searchInput");
+    const pendingAlertCard = document.getElementById("pendingAlertCard");
+    const pendingAlertTitle = document.getElementById("pendingAlertTitle");
+    const pendingAlertList = document.getElementById("pendingAlertList");
+    const purgeGrid = document.getElementById("purgeGrid");
+    const syncDot = document.getElementById("syncDot");
+    const syncText = document.getElementById("syncText");
+
+    let currentLogs = [];
+    let customTherapists = [];
+    let selectedRowIds = new Set();
+    let selectedPortalTherapist = "all";
+    let portalUnlocked = false;
+    let db = null;
+    let currentUid = "";
+    let unsubLogs = null;
+    let unsubTherapists = null;
+    let unsubAuth = null;
+
+    function setSyncStatus(mode, label) { syncDot.className = "dot " + mode; syncText.textContent = label; }
+    function loadLocalLogs() { try { return JSON.parse(localStorage.getItem(LOCAL_LOGS_KEY) || "[]"); } catch { return []; } }
+    function saveLocalLogs(logs) { localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify(logs)); }
+    function loadLocalTherapists() { try { return JSON.parse(localStorage.getItem(LOCAL_THERAPISTS_KEY) || "[]"); } catch { return []; } }
+    function saveLocalTherapists(arr) { localStorage.setItem(LOCAL_THERAPISTS_KEY, JSON.stringify(arr)); }
+    function getAllTherapists() { return [...new Set([...DEFAULT_THERAPISTS, ...customTherapists])]; }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    }
+    function formatDateOnly(val) { return val ? String(val).slice(0, 10) : ""; }
+    function fmtDtLocal(val) { return val ? String(val).replace("T", " ") : ""; }
+    function todayDateInput() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 10);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.getElementById("viewForm").style.display = tab === "form" ? "" : "none";
+      document.getElementById("viewPortal").style.display = tab === "portal" ? "" : "none";
+      if (tab === "portal") syncPortalGate();
+    }
+    document.querySelector(".nav-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tab]");
+      if (btn) switchTab(btn.dataset.tab);
+    });
+
+    function syncPortalGate() {
+      document.getElementById("portalGate").style.display = portalUnlocked ? "none" : "flex";
+      document.getElementById("portalPanel").style.display = portalUnlocked ? "" : "none";
+    }
+    document.getElementById("portalLoginBtn").addEventListener("click", () => {
+      const val = document.getElementById("portalPassInput").value;
+      if (val === PORTAL_PASS) {
+        portalUnlocked = true;
+        document.getElementById("portalPassErr").textContent = "";
+        document.getElementById("portalPassInput").value = "";
+        syncPortalGate();
+        render();
+      } else {
+        document.getElementById("portalPassErr").textContent = "密碼錯誤，請再試一次。";
+      }
+    });
+
+    function renderTherapistControls() {
+      const current = therapistEl.value;
+      const list = getAllTherapists();
+      therapistGroup.innerHTML = list.map(name =>
+        `<button type="button" class="chip-btn ${current === name ? "active" : ""}" data-therapist="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+      ).join("");
+
+      if (selectedPortalTherapist !== "all" && !list.includes(selectedPortalTherapist)) selectedPortalTherapist = "all";
+      portalTherapistChips.innerHTML =
+        `<button type="button" class="chip-btn ${selectedPortalTherapist === "all" ? "active" : ""}" data-portal-therapist="all">全部治療師</button>` +
+        list.map(name =>
+          `<button type="button" class="chip-btn ${selectedPortalTherapist === name ? "active" : ""}" data-portal-therapist="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+        ).join("");
+    }
+
+    portalTherapistChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-portal-therapist]");
+      if (!btn) return;
+      selectedPortalTherapist = btn.dataset.portalTherapist;
+      renderTherapistControls();
+      render();
+    });
+
+    function setTherapist(name) { therapistEl.value = name || ""; renderTherapistControls(); }
+    function setRehabRole(role) { rehabRoleEl.value = role || ""; document.querySelectorAll("[data-rehab-role]").forEach(b => b.classList.toggle("active", b.dataset.rehabRole === role)); }
+    function setOtherWardRole(role) { otherWardRoleEl.value = role || ""; document.querySelectorAll("[data-ward-role]").forEach(b => b.classList.toggle("active", b.dataset.wardRole === role)); }
+    function setSourceType(type) {
+      sourceTypeEl.value = type || "";
+      sourceList.querySelectorAll("[data-source]").forEach(b => b.classList.toggle("active", b.dataset.source === type));
+      document.getElementById("rowRehab").classList.toggle("active-row", type === "rehab_4e1" || type === "rehab_4w1");
+      document.getElementById("rowOtherWard").classList.toggle("active-row", type === "other_ward");
+      document.getElementById("rowOpd").classList.toggle("active-row", type === "opd");
+      document.getElementById("rowOther").classList.toggle("active-row", type === "other");
+    }
+    function setMessageChoice(choice) {
+      messageChoiceEl.value = choice || "";
+      messageList.querySelectorAll("[data-msg]").forEach(b => b.classList.toggle("active", b.dataset.msg === choice));
+      document.getElementById("rowMsgIso").classList.toggle("active-row", choice === "隔離" || choice === "解隔");
+      document.getElementById("rowMsgLeave").classList.toggle("active-row", choice === "請假");
+      document.getElementById("rowMsgReschedule").classList.toggle("active-row", choice === "更改治療時間");
+      document.getElementById("rowMsgOther").classList.toggle("active-row", choice === "其它");
+    }
+
+    therapistGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-therapist]");
+      if (btn) setTherapist(therapistEl.value === btn.dataset.therapist ? "" : btn.dataset.therapist);
+    });
+
+    async function addNewTherapist() {
+      const name = newTherapistInput.value.trim();
+      if (!name) return;
+      newTherapistInput.value = "";
+      if (!DEFAULT_THERAPISTS.includes(name) && !customTherapists.includes(name)) {
+        customTherapists = [...customTherapists, name];
+        if (db) await setDoc(doc(db, THERAPISTS_COLLECTION, name), { name, ownerUid: currentUid });
+        else saveLocalTherapists(customTherapists);
+      }
+      setTherapist(name);
+    }
+
+    addTherapistBtn.addEventListener("click", addNewTherapist);
+    newTherapistInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addNewTherapist(); } });
+
+    sourceList.addEventListener("click", (e) => {
+      const rr = e.target.closest("[data-rehab-role]");
+      if (rr) { if (!sourceTypeEl.value.startsWith("rehab_")) setSourceType("rehab_4e1"); setRehabRole(rehabRoleEl.value === rr.dataset.rehabRole ? "" : rr.dataset.rehabRole); return; }
+      const wr = e.target.closest("[data-ward-role]");
+      if (wr) { setSourceType("other_ward"); setOtherWardRole(otherWardRoleEl.value === wr.dataset.wardRole ? "" : wr.dataset.wardRole); return; }
+      const btn = e.target.closest("[data-source]");
+      if (btn) setSourceType(sourceTypeEl.value === btn.dataset.source ? "" : btn.dataset.source);
+    });
+
+    bed4E1El.addEventListener("focus", () => setSourceType("rehab_4e1"));
+    bed4W1El.addEventListener("focus", () => setSourceType("rehab_4w1"));
+    otherWardBedEl.addEventListener("focus", () => setSourceType("other_ward"));
+    opdNameEl.addEventListener("focus", () => setSourceType("opd"));
+    opdOrigDtEl.addEventListener("focus", () => setSourceType("opd"));
+    otherSourceTextEl.addEventListener("focus", () => setSourceType("other"));
+
+    messageList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-msg]");
+      if (btn) setMessageChoice(messageChoiceEl.value === btn.dataset.msg ? "" : btn.dataset.msg);
+    });
+    leaveDtEl.addEventListener("focus", () => setMessageChoice("請假"));
+    rescheduleDtEl.addEventListener("focus", () => setMessageChoice("更改治療時間"));
+    otherMessageTextEl.addEventListener("focus", () => setMessageChoice("其它"));
+
+    function buildSourceLabel() {
+      const type = sourceTypeEl.value;
+      if (type === "rehab_4e1") return `復健病房-4E1${bed4E1El.value.trim() ? `（床號：${bed4E1El.value.trim()}）` : ""}${rehabRoleEl.value ? `-${rehabRoleEl.value}` : ""}`;
+      if (type === "rehab_4w1") return `復健病房-4W1${bed4W1El.value.trim() ? `（床號：${bed4W1El.value.trim()}）` : ""}${rehabRoleEl.value ? `-${rehabRoleEl.value}` : ""}`;
+      if (type === "other_ward") return `其它病房${otherWardBedEl.value.trim() ? `（床號：${otherWardBedEl.value.trim()}）` : ""}${otherWardRoleEl.value ? `-${otherWardRoleEl.value}` : ""}`;
+      if (type === "opd") {
+        const namePart = opdNameEl.value.trim() ? `${opdNameEl.value.trim()}先生/小姐` : "";
+        const dtPart = opdOrigDtEl.value ? `原排定：${fmtDtLocal(opdOrigDtEl.value)}` : "";
+        const detail = [namePart, dtPart].filter(Boolean).join("、");
+        return detail ? `門診病人（${detail}）` : "門診病人";
+      }
+      if (type === "other") return otherSourceTextEl.value.trim() ? `其它：${otherSourceTextEl.value.trim()}` : "其它";
+      return "";
+    }
+
+    function buildMessageLabel() {
+      const choice = messageChoiceEl.value;
+      if (choice === "請假") return leaveDtEl.value ? `請假（治療時間：${fmtDtLocal(leaveDtEl.value)}）` : "請假";
+      if (choice === "更改治療時間") return rescheduleDtEl.value ? `更改治療時間（希望更改為：${fmtDtLocal(rescheduleDtEl.value)}）` : "更改治療時間";
+      if (choice === "其它") return otherMessageTextEl.value.trim() ? `其它：${otherMessageTextEl.value.trim()}` : "其它";
+      return choice;
+    }
+
+    function renderPendingAlert(logs) {
+      const counts = {};
+      logs.filter(x => !x.received).forEach(x => { const name = x.therapist || "未指定"; counts[name] = (counts[name] || 0) + 1; });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) { pendingAlertCard.classList.add("all-clear"); pendingAlertTitle.textContent = "目前所有留言皆已確認，無待確認提醒"; pendingAlertList.innerHTML = ""; return; }
+      const totalPending = entries.reduce((s, [, c]) => s + c, 0);
+      pendingAlertCard.classList.remove("all-clear");
+      pendingAlertTitle.innerHTML = `<span>待確認提醒（共 ${totalPending} 筆，點選治療師可至治療師後台篩選）</span>`;
+      pendingAlertList.innerHTML = entries.map(([name, count]) =>
+        `<button type="button" class="alert-chip" data-alert-therapist="${escapeHtml(name)}"><span>${escapeHtml(name)}</span><span class="alert-count">${count}</span></button>`
+      ).join("");
+    }
+
+    pendingAlertList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-alert-therapist]");
+      if (!btn) return;
+      selectedPortalTherapist = btn.dataset.alertTherapist;
+      filterStatusEl.value = "pending";
+      renderTherapistControls();
+      switchTab("portal");
+      if (portalUnlocked) render();
+    });
+
+    function renderPurgeSection(logs) {
+      const doneByTherapist = {};
+      logs.filter(x => x.received).forEach(x => { const name = x.therapist || "未指定"; doneByTherapist[name] = (doneByTherapist[name] || 0) + 1; });
+      const entries = Object.entries(doneByTherapist).sort((a, b) => a[0].localeCompare(b[0], "zh-Hant"));
+      if (!entries.length) { purgeGrid.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;">目前沒有可清除的已確認紀錄。</div>`; return; }
+      purgeGrid.innerHTML = entries.map(([name, count], i) => `
+        <div class="purge-item">
+          <div class="purge-top"><span>${escapeHtml(name)}</span><span class="badge done">已確認 ${count} 筆</span></div>
+          <label class="purge-confirm"><input type="checkbox" id="purgeChk_${i}" /><span>我本人確認清除我的已確認紀錄</span></label>
+          <button type="button" class="danger" data-purge-name="${escapeHtml(name)}" data-purge-chk="purgeChk_${i}">清除 ${escapeHtml(name)} 已確認紀錄</button>
+        </div>
+      `).join("");
+    }
+
+    purgeGrid.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-purge-name]");
+      if (!btn) return;
+      const name = btn.dataset.purgeName;
+      const chk = document.getElementById(btn.dataset.purgeChk);
+      if (!chk || !chk.checked) { alert(`請先勾選「我本人確認清除我的已確認紀錄」，避免誤刪 ${name} 的資料。`); return; }
+      if (!confirm(`確定要清除「${name}」名下所有已確認的留言紀錄嗎？`)) return;
+      const targets = currentLogs.filter(x => x.received && (x.therapist || "未指定") === name);
+      if (db) {
+        const batch = writeBatch(db);
+        targets.forEach(item => batch.delete(doc(db, LOGS_COLLECTION, item.id)));
+        await batch.commit();
+      } else {
+        const remaining = currentLogs.filter(x => !(x.received && (x.therapist || "未指定") === name));
+        saveLocalLogs(remaining); currentLogs = remaining; render();
+      }
+    });
+
+    function updateBatchBar(visibleIds) {
+      const activeCount = visibleIds.filter(id => selectedRowIds.has(id)).length;
+      deleteSelectedBtn.textContent = `刪除選取留言（${activeCount}）`;
+      selectAllRowsEl.checked = visibleIds.length > 0 && activeCount === visibleIds.length;
+    }
+
+    function render() {
+      const total = currentLogs.length;
+      const doneCount = currentLogs.filter(x => x.received).length;
+      document.getElementById("statTotal").textContent = `總筆數：${total}`;
+      document.getElementById("statPending").textContent = `待確認：${total - doneCount}`;
+      renderPendingAlert(currentLogs);
+
+      if (!portalUnlocked) return;
+      renderPurgeSection(currentLogs);
+
+      const status = filterStatusEl.value;
+      const q = searchInputEl.value.trim().toLowerCase();
+      const filtered = currentLogs
+        .filter(x => {
+          if (selectedPortalTherapist !== "all" && x.therapist !== selectedPortalTherapist) return false;
+          if (status === "pending" && x.received) return false;
+          if (status === "done" && !x.received) return false;
+          if (!q) return true;
+          return `${x.dt} ${x.therapist} ${x.sourceLabel || ""} ${x.message || ""} ${x.recorder || ""}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => (b.dt || "").localeCompare(a.dt || ""));
+
+      const visibleIds = filtered.map(x => x.id);
+      updateBatchBar(visibleIds);
+
+      if (!filtered.length) {
+        logBody.innerHTML = `<tr><td colspan="7" class="empty">目前沒有符合條件的電話留言</td></tr>`;
+        return;
+      }
+
+      logBody.innerHTML = filtered.map(item => `
+        <tr class="${item.received ? "received" : ""}">
+          <td class="no-print"><input type="checkbox" ${selectedRowIds.has(item.id) ? "checked" : ""} data-select-id="${escapeHtml(item.id)}" /></td>
+          <td>${escapeHtml(formatDateOnly(item.dt))}</td>
+          <td>${escapeHtml(item.therapist)}</td>
+          <td>${escapeHtml(item.sourceLabel || "")}</td>
+          <td style="white-space:pre-wrap;">${escapeHtml(item.message || "")}</td>
+          <td>${escapeHtml(item.recorder || "")}</td>
+          <td>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:inherit;">
+              <input type="checkbox" ${item.received ? "checked" : ""} data-toggle-id="${escapeHtml(item.id)}" />
+              <span class="badge ${item.received ? "done" : "pending"}">${item.received ? "已確認" : "待確認"}</span>
+            </label>
+            ${item.receivedAt ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${escapeHtml(item.receivedAt)}</div>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    selectAllRowsEl.addEventListener("change", () => {
+      const boxes = logBody.querySelectorAll("[data-select-id]");
+      if (selectAllRowsEl.checked) boxes.forEach(b => selectedRowIds.add(b.dataset.selectId));
+      else boxes.forEach(b => selectedRowIds.delete(b.dataset.selectId));
+      render();
+    });
+
+    deleteSelectedBtn.addEventListener("click", async () => {
+      const ids = [...selectedRowIds].filter(id => currentLogs.some(x => x.id === id));
+      if (!ids.length) { alert("請先勾選要刪除的留言。"); return; }
+      if (!confirm(`確定要一次刪除已勾選的 ${ids.length} 筆留言嗎？此動作無法復原。`)) return;
+      if (db) {
+        const batch = writeBatch(db);
+        ids.forEach(id => batch.delete(doc(db, LOGS_COLLECTION, id)));
+        await batch.commit();
+      } else {
+        currentLogs = currentLogs.filter(x => !selectedRowIds.has(x.id));
+        saveLocalLogs(currentLogs);
+      }
+      ids.forEach(id => selectedRowIds.delete(id));
+      render();
+    });
+
+    logBody.addEventListener("change", async (e) => {
+      const selChk = e.target.closest("[data-select-id]");
+      if (selChk) {
+        if (selChk.checked) selectedRowIds.add(selChk.dataset.selectId);
+        else selectedRowIds.delete(selChk.dataset.selectId);
+        render();
+        return;
+      }
+      const chk = e.target.closest("[data-toggle-id]");
+      if (!chk) return;
+      const id = chk.dataset.toggleId;
+      const item = currentLogs.find(x => x.id === id);
+      if (!item) return;
+      const nextRec = chk.checked;
+      const nextAt = nextRec ? new Date().toLocaleString("zh-TW", { hour12: false }) : "";
+      if (db) await setDoc(doc(db, LOGS_COLLECTION, id), { ...item, received: nextRec, receivedAt: nextAt });
+      else { item.received = nextRec; item.receivedAt = nextAt; saveLocalLogs(currentLogs); render(); }
+    });
+
+    function resetForm() {
+      editIdEl.value = ""; dtEl.value = todayDateInput(); setTherapist(""); setSourceType(""); setRehabRole(""); setOtherWardRole("");
+      bed4E1El.value = ""; bed4W1El.value = ""; otherWardBedEl.value = ""; opdNameEl.value = ""; opdOrigDtEl.value = ""; otherSourceTextEl.value = "";
+      setMessageChoice(""); leaveDtEl.value = ""; rescheduleDtEl.value = ""; otherMessageTextEl.value = "";
+      recorderEl.value = ""; submitBtn.textContent = "新增留言"; cancelEditBtn.style.display = "none";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!therapistEl.value) { alert("請先點選或新增治療師。"); return; }
+      if (!sourceTypeEl.value) { alert("請先點選致電者來源。"); return; }
+      if (!messageChoiceEl.value) { alert("請先點選留言內容。"); return; }
+      const editingId = editIdEl.value;
+      const id = editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+      const prev = editingId ? currentLogs.find(x => x.id === editingId) : null;
+      const record = {
+        id,
+        ownerUid: prev?.ownerUid || currentUid || "",
+        dt: dtEl.value, therapist: therapistEl.value, sourceType: sourceTypeEl.value,
+        bed4E1: bed4E1El.value.trim(), bed4W1: bed4W1El.value.trim(), rehabRole: rehabRoleEl.value,
+        otherWardBed: otherWardBedEl.value.trim(), otherWardRole: otherWardRoleEl.value,
+        opdName: opdNameEl.value.trim(), opdOrigDt: opdOrigDtEl.value, otherSourceText: otherSourceTextEl.value.trim(),
+        sourceLabel: buildSourceLabel(), messageChoice: messageChoiceEl.value,
+        leaveDt: leaveDtEl.value, rescheduleDt: rescheduleDtEl.value,
+        otherMessageText: otherMessageTextEl.value.trim(), message: buildMessageLabel(),
+        recorder: recorderEl.value.trim(),
+        received: prev?.received || false,
+        receivedAt: prev?.receivedAt || "",
+        updatedAt: Date.now()
+      };
+      if (db) await setDoc(doc(db, LOGS_COLLECTION, id), record);
+      else { currentLogs = prev ? currentLogs.map(x => x.id === id ? record : x) : [record, ...currentLogs]; saveLocalLogs(currentLogs); render(); }
+      resetForm();
+      alert("已儲存留言。");
+    });
+
+    cancelEditBtn.addEventListener("click", resetForm);
+    clearFormBtn.addEventListener("click", resetForm);
+    filterStatusEl.addEventListener("change", render);
+    searchInputEl.addEventListener("input", render);
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const headers = ["日期", "治療師", "致電者來源", "留言", "留言者", "確認狀態", "確認時間"];
+      const rows = currentLogs.map(x => [formatDateOnly(x.dt), x.therapist, x.sourceLabel || "", x.message || "", x.recorder || "", x.received ? "已確認" : "待確認", x.receivedAt || ""]);
+      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `電話留言面板_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(currentLogs, null, 2)], { type: "application/json" }));
+      a.download = `電話留言面板備份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error("格式錯誤");
+        if (db) {
+          const batch = writeBatch(db);
+          data.forEach(item => { const id = item.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())); batch.set(doc(db, LOGS_COLLECTION, id), { ...item, id, ownerUid: item.ownerUid || currentUid || "" }); });
+          await batch.commit();
+        } else { currentLogs = data; saveLocalLogs(currentLogs); render(); }
+        alert("已還原 JSON 紀錄。");
+      } catch { alert("無法讀取 JSON 檔案，請確認格式是否正確。"); }
+      e.target.value = "";
+    });
+
+    function cleanupListeners() {
+      if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      if (unsubTherapists) { unsubTherapists(); unsubTherapists = null; }
+      if (unsubAuth) { unsubAuth(); unsubAuth = null; }
+      db = null;
+    }
+
+    async function connectFirestore(cfg) {
+      cleanupListeners();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        currentLogs = loadLocalLogs(); customTherapists = loadLocalTherapists();
+        setSyncStatus("local", "本機模式"); renderTherapistControls(); render(); return;
+      }
+      try {
+        const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        const auth = getAuth(app);
+        const firestore = getFirestore(app);
+        setSyncStatus("local", "連線中...");
+        await setPersistence(auth, browserLocalPersistence);
+
+        unsubAuth = onAuthStateChanged(auth, (user) => {
+          if (!user) return;
+          currentUid = user.uid;
+          db = firestore;
+          setSyncStatus("live", "即時同步中");
+          if (unsubLogs) unsubLogs();
+          if (unsubTherapists) unsubTherapists();
+          unsubLogs = onSnapshot(
+            query(collection(db, LOGS_COLLECTION), orderBy("dt", "desc")),
+            (snap) => { currentLogs = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
+            () => setSyncStatus("local", "Firestore 讀取受限，請檢查 Rules")
+          );
+          unsubTherapists = onSnapshot(
+            collection(db, THERAPISTS_COLLECTION),
+            (snap) => { customTherapists = snap.docs.map(d => d.data()?.name || d.id).filter(Boolean); renderTherapistControls(); }
+          );
+        });
+        await signInAnonymously(auth);
+      } catch {
+        setSyncStatus("local", "連線失敗，已改用本機模式");
+        currentLogs = loadLocalLogs(); customTherapists = loadLocalTherapists();
+        renderTherapistControls(); render();
+      }
+    }
+
+    resetForm();
+    connectFirestore(FIREBASE_CONFIG);
+  </script>
+</body>
+</html>
