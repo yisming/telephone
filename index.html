@@ -33,7 +33,7 @@
       font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.5;
+      line-height: 1.55;
       touch-action: pan-x pan-y pinch-zoom;
     }
     .wrap { max-width: 1260px; margin: 18px auto; padding: 0 14px 48px; }
@@ -148,7 +148,7 @@
     .toolbar input[type="search"] { width: 240px; }
 
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
-    table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 0.92rem; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.92rem; }
     th, td { border-bottom: 1px solid var(--line); padding: 10px 10px; text-align: left; vertical-align: top; }
     th { background: #f8faf9; font-weight: 700; color: var(--muted); position: sticky; top: 0; }
     tr.received td { background: #fafdfb; color: #4b5d57; }
@@ -169,6 +169,71 @@
     .auth-gate h2 { margin: 0; font-size: 1.15rem; }
     .auth-err { color: #b91c1c; font-size: 0.86rem; min-height: 1.2em; }
 
+    .guide-hero {
+      background: linear-gradient(135deg, #edf3f0 0%, #f8faf9 100%);
+      border: 1px solid #c7d6d0;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    .guide-hero h2 { margin: 0 0 6px; font-size: 1.2rem; color: #243b34; }
+    .guide-hero p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .flow-step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .flow-step-num {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .flow-step h3 { margin: 0 0 6px; font-size: 1rem; }
+    .flow-step p { margin: 0; font-size: 0.9rem; color: var(--ink); }
+    .decision-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .decision-box h3 { margin: 0 0 10px; font-size: 1.02rem; color: #243b34; }
+    .branch-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .branch-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fafcfb;
+    }
+    .branch-card.warn { background: #fffbeb; border-color: #fcd34d; }
+    .branch-card h4 { margin: 0 0 6px; font-size: 0.95rem; }
+    .branch-card ul { margin: 0; padding-left: 18px; font-size: 0.89rem; }
+    .code-highlight {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--accent-soft);
+      color: #243b34;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .ext-table { width: 100%; border-collapse: collapse; min-width: 480px; font-size: 0.9rem; }
+    .ext-table th, .ext-table td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; }
+    .ext-table th { background: #f8faf9; color: var(--muted); }
+    .am-tag { color: #b91c1c; font-weight: 700; }
+
     footer.panel-footer { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 18px 8px 6px; letter-spacing: 0.03em; }
 
     @media (max-width: 900px) {
@@ -177,10 +242,11 @@
       .date-row-inline input[type="date"], .inline-input.wide, .inline-input.date, .inline-input.time { width: 100%; }
       .toolbar input[type="search"] { width: 100%; }
       .toolbar .left { width: 100%; }
+      .flow-grid, .branch-list { grid-template-columns: 1fr; }
     }
     @media print {
       body { background: #fff; }
-      .card.form-card, .filter-bar, .no-print, .alert-card, .purge-box, .nav-tabs { display: none !important; }
+      .card.form-card, .filter-bar, .row-actions, .no-print, .alert-card, .purge-box, .nav-tabs { display: none !important; }
       .card { border: none; padding: 0; }
       table { min-width: 0; }
     }
@@ -208,6 +274,7 @@
     <nav class="nav-tabs no-print" aria-label="面板分頁">
       <button type="button" class="tab-btn active" data-tab="form">留言填寫</button>
       <button type="button" class="tab-btn" data-tab="portal">治療師後台</button>
+      <button type="button" class="tab-btn" data-tab="guide">電話接聽應對技巧</button>
     </nav>
 
     <section id="viewForm">
@@ -407,6 +474,89 @@
       </section>
     </section>
 
+    <!-- 分頁 3：電話接聽應對技巧 -->
+    <section id="viewGuide" style="display:none;">
+      <div class="guide-hero">
+        <h2>電話接聽應對技巧</h2>
+        <p>掌握「4 聲內接聽、標準開場、隱私遮蔽、情境分流與轉接」五步驟，降低漏接與個資外洩風險。</p>
+      </div>
+
+      <div class="flow-grid">
+        <div class="flow-step">
+          <span class="flow-step-num">步驟 1｜接聽時限</span>
+          <h3>響「4 聲」內接起</h3>
+          <p>電話響起請於 <strong>4 聲內</strong>接聽；超過 4 聲會轉至它處，導致無法接聽或延誤交班。</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-step-num">步驟 2｜標準開場</span>
+          <h3>先說「職能治療你好」</h3>
+          <p>接起後立即報出單位名稱「<strong>職能治療你好</strong>」，接著確認<strong>來電對象</strong>與<strong>來電原因</strong>。</p>
+        </div>
+        <div class="flow-step">
+          <span class="flow-step-num">步驟 3｜隱私遮蔽</span>
+          <h3>只留必要辨識資訊</h3>
+          <p>病房個案留<strong>床號</strong>；門診個案留<strong>治療時間＋遮蔽姓名</strong>（如 <code>王○明</code>），<strong>勿留病歷號或手機號碼</strong>。</p>
+        </div>
+      </div>
+
+      <div class="decision-box">
+        <h3>來電原因決策樹（依需求選擇對應行動）</h3>
+        <div class="branch-list">
+          <div class="branch-card warn">
+            <h4>情境 A：剛看完門診，詢問何時開始治療</h4>
+            <ul>
+              <li>回覆請個案<strong>等待櫃檯通知</strong>，不自行承諾開診或排程時間。</li>
+              <li>若有特殊狀況需交班，再於「留言填寫」記錄重點提醒治療師。</li>
+            </ul>
+          </div>
+          <div class="branch-card">
+            <h4>情境 B：希望直接與治療師對話</h4>
+            <ul>
+              <li><strong>若治療師在東址</strong>：以桌機轉接手機，撥 <span class="code-highlight">292 + 手機簡碼</span>；亦可告知對方簡碼。</li>
+              <li><strong>轉接不成功或未接聽</strong>：請對方改撥<strong>總機再轉接</strong>，或詢問是否由實習生協助<strong>直接留言</strong>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="decision-box">
+        <h3>東址治療師手機簡碼對照（上下午分流）</h3>
+        <div class="table-wrap">
+          <table class="ext-table">
+            <thead>
+              <tr>
+                <th>上午時段（AM）</th>
+                <th>下午時段（PM）</th>
+                <th>桌機轉接撥號格式</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="am-tag">曾筱琦</span> 52127 (AM)</td>
+                <td>曾資翔 52127 (PM)</td>
+                <td><code>292</code> + 52127</td>
+              </tr>
+              <tr>
+                <td>李岳樺 51993 (AM)</td>
+                <td><span class="am-tag">侯孟真</span> 51993 (PM)</td>
+                <td><code>292</code> + 51993</td>
+              </tr>
+              <tr>
+                <td>林庭安 55194 (AM)</td>
+                <td>王妍心 55194 (PM)</td>
+                <td><code>292</code> + 55194</td>
+              </tr>
+              <tr>
+                <td><span class="am-tag">陳文心</span> 51296 (AM)</td>
+                <td>江熠嫻 51296 (PM)</td>
+                <td><code>292</code> + 51296</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <footer class="panel-footer">江熠嫻 職能治療師 2026/12 製作</footer>
   </div>
 
@@ -429,9 +579,9 @@
       measurementId: "G-Y6G593DC3N"
     };
 
-    const APP_VERSION = "20261229-v12";
+    const APP_VERSION = "20261229-v14";
     const PORTAL_PASS = "ot420";
-    const LOCAL_LOGS_KEY = "ot_phone_logs_v12";
+    const LOCAL_LOGS_KEY = "ot_phone_logs_v14";
     const LOCAL_THERAPISTS_KEY = "ot_phone_custom_therapists_v1";
     const LOGS_COLLECTION = "phone_logs";
     const THERAPISTS_COLLECTION = "custom_therapists";
@@ -586,6 +736,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.getElementById("viewForm").style.display = tab === "form" ? "" : "none";
       document.getElementById("viewPortal").style.display = tab === "portal" ? "" : "none";
+      document.getElementById("viewGuide").style.display = tab === "guide" ? "" : "none";
       if (tab === "portal") syncPortalGate();
     }
     document.querySelector(".nav-tabs").addEventListener("click", (e) => {
